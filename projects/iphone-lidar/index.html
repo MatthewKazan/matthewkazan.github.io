@@ -32,7 +32,7 @@
           <p class="case-kicker">LiDAR SLAM · Measured depth</p>
           <h1>iPhone LiDAR SLAM</h1>
           <p class="case-meta">Northeastern University · Robotics</p>
-          <p class="case-lead">Walk around a room with the iPhone app and its LiDAR measures the surfaces around you. I built the Swift scanner and ROS 2 pipeline that assemble those measurements into a 3D map.</p>
+          <p class="case-lead">I built an open-source testbed to make LiDAR registration easier to experiment with. Anyone with a LiDAR-equipped iPhone can capture a walk through a room and use it to test registration algorithms in ROS 2. That makes it easier for students, hobbyists, and research teams to try an idea with hardware they may already have.</p>
           <div class="case-links">
             <a class="text-link" href="https://github.com/MatthewKazan/iPhone-lidar-slam-playground">Project code and notes</a>
             <a class="text-link" href="../../#mapping">Try the browser demo</a>
@@ -46,13 +46,15 @@
         </figure>
       </header>
       <section class="case-section">
-        <h2>From a sensor reading to a registered scan</h2>
-        <p>The app uses ARKit depth and camera intrinsics to back-project each frame into 3D points. I stream the points to ROS 2 and record them in bags so I can rerun the same walk with different registration settings.</p>
-        <p>Each new scan is aligned against the local map to estimate where the phone moved. I built a common registration interface to compare ICP and Deep Global Registration on the same point clouds.</p>
+        <h2>A reusable testbed for scan registration</h2>
+        <p>Each depth frame tells me where surfaces are relative to the phone at that instant. To build a room map, I have to estimate how the phone moved between frames so that observations of the same wall land in the same place. A scan of a flat wall gives the aligner a clear distance to the wall, but little evidence of how far the phone slid along it. Overlapping views of corners and other surfaces help constrain that motion.</p>
+        <p>The Swift app reads ARKit depth and camera intrinsics, back-projects the depth pixels into 3D, and streams the points to ROS 2. The backend aligns incoming scans against the local map and uses the resulting transforms to estimate the trajectory. I built a common interface for registration methods such as ICP and <a class="text-link" href="https://openaccess.thecvf.com/content_CVPR_2020/papers/Choy_Deep_Global_Registration_CVPR_2020_paper.pdf">Deep Global Registration</a>. Saving the stream in ROS bags means I can replay the same walk with a different algorithm or setting. Each method sees the same scans in the same order, so I can compare the results without having to reproduce the walk by hand.</p>
+        <p>The same workflow makes comparisons easier to share. One person can record a route and share the ROS bag. Others can replay those scans, plug in their own registration method, and compare results on the same input. That lowers the cost of getting started and makes an experiment easier for someone else to reproduce.</p>
       </section>
       <section class="case-section">
-        <h2>Recognizing a place the phone has already seen</h2>
-        <p>Small alignment errors accumulate as the scan grows. Scan Context and NDT-Transformer descriptors propose matches to earlier views, and geometric verification checks whether the scans line up. I add the verified constraints to a GTSAM factor graph and use the optimized poses to rebuild the map.</p>
+        <h2>Correcting drift when the phone returns</h2>
+        <p>Small scan-alignment errors add up across a walk. When the phone comes back to its starting view, the map can show the same wall twice. I can also swap the place descriptor, such as Scan Context or <a class="text-link" href="https://arxiv.org/abs/2103.12292">NDT-Transformer</a>, and replay the same recording. With scan registration and geometric verification held fixed, I can see which revisits each descriptor proposes, which it misses, and which false matches it sends to verification. A false match can pull the entire trajectory out of shape, so candidates have to pass geometric verification before they become loop constraints.</p>
+        <p><a class="text-link" href="https://repository.gatech.edu/bitstreams/b3606eb4-ce55-4c16-8495-767bd46f0351/download">GTSAM</a> uses the verified revisit to adjust poses along the trajectory. I then rebuild the point cloud using those adjusted poses. The browser replay lets you compare the map before and after that correction.</p>
       </section>
       <aside class="camera-depth-note case-note" aria-label="Camera mode limitation">
         <strong>Browser Camera mode builds a rough map from estimated depth.</strong>

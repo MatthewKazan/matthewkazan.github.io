@@ -152,8 +152,8 @@
         <div class="story-copy">
           <p class="case-kicker">Visual pose research · Learned image matching</p>
           <h3>Learned Visual Pose</h3>
-          <p>How much better can a robot estimate its motion if it learns which parts of two images correspond?</p>
-          <p>I derived the pose solver, built a renderer for training data, and trained a CNN for image matching. I’m now training Transformers to build and refine the pose graphs that connect those estimates.</p>
+          <p>Two places can look alike. If a robot mistakes one for a place it has already visited, the resulting loop closure can warp its map.</p>
+          <p>I built an RGB-D pose pipeline from scratch to study that failure. My current research asks whether a Transformer can use the reconstructed scene to judge which revisits to trust.</p>
           <a class="story-link" href="./projects/learned-visual-pose/">Explore the research <span aria-hidden="true">→</span></a>
         </div>
         <figure class="story-figure">
@@ -161,28 +161,27 @@
           <figcaption>SIFT and my CNN matching features across the same pair of images. <a href="https://theairlab.org/tartanair-dataset/#term-of-use">TartanAir</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
         </figure>
       </article>
-
-      <article class="portfolio-story fencing-story">
-        <div class="story-copy">
-          <p class="case-kicker">Embedded systems · Personal project</p>
-          <h3>Wireless Fencing Scoring</h3>
-          <p>I fence épée, so I built a scoring prototype I’d want to practice with. Wearable ESP32 touch detectors send events to a Swift app for timing and scorekeeping.</p>
-          <a class="story-link" href="./projects/fencing/">See the circuit and app <span aria-hidden="true">→</span></a>
-        </div>
-        <img class="story-image" src="./assets/fencing-circuit.webp" width="960" height="624" loading="lazy" alt="Circuit diagram for the wearable detector’s ESP32, épée connection, buzzer, and LED.">
-      </article>
-
       <article class="portfolio-story lidar-story">
         <div class="story-copy">
           <p class="case-kicker">LiDAR SLAM · Measured depth</p>
           <h3>iPhone LiDAR SLAM</h3>
-          <p>I built a Swift scanner that streams 3D points measured by the iPhone’s LiDAR to ROS 2. The pipeline aligns each scan to the map, recognizes revisited places, and uses GTSAM to correct accumulated drift.</p>
+          <p>I built an open-source testbed that lets anyone with a LiDAR-equipped iPhone quickly record real depth scans. The ROS 2 interface lets people swap in their own registration algorithms and compare results on the same recordings.</p>
           <a class="story-link" href="./projects/iphone-lidar/">Follow a scan through the pipeline <span aria-hidden="true">→</span></a>
         </div>
         <figure class="story-figure">
           <img src="./assets/iphone-lidar-map.webp" width="1280" height="718" loading="lazy" alt="A height-colored room-scale point cloud built from native iPhone LiDAR scans.">
           <figcaption>A room mapped from real iPhone LiDAR scans.</figcaption>
         </figure>
+      </article>
+
+      <article class="portfolio-story fencing-story">
+        <div class="story-copy">
+          <p class="case-kicker">Embedded systems · Personal project</p>
+          <h3>Wireless Fencing Scoring</h3>
+          <p>Our new fencing club had $0 in funding, and comparable wireless scoring systems cost over $1,000. I designed wearable ESP32 touch detectors, wrote the firmware, and built a Swift app for bout timing and scorekeeping.</p>
+          <a class="story-link" href="./projects/fencing/">See the circuit and app <span aria-hidden="true">→</span></a>
+        </div>
+        <img class="story-image" src="./assets/fencing-circuit.webp" width="960" height="624" loading="lazy" alt="Circuit diagram for the wearable detector’s ESP32, épée connection, buzzer, and LED.">
       </article>
 
       <div class="project-pair">

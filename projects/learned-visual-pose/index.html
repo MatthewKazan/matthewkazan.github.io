@@ -32,7 +32,7 @@
           <p class="case-kicker">Visual pose research · Learned image matching</p>
           <h1>Learned Visual Pose</h1>
           <p class="case-meta">Independent research · Ongoing</p>
-          <p class="case-lead">Given a pair of RGB-D images, can a model learn which details to trust when estimating camera motion? I built the pipeline end to end so I could test that question, from rendering training data to deriving the geometry and training the models.</p>
+          <p class="case-lead">Given a sequence of RGB-D images, can a model learn to semantically reason about the scene in a way that rejects plausible loop closures when they would pull the world away from realistic structures.</p>
           <div class="case-links">
             <a class="text-link" href="https://github.com/MatthewKazan/learned_visual_pose">Project code and notes</a>
           </div>
@@ -46,61 +46,72 @@
         </figure>
       </header>
       <section class="case-section">
-        <h2>From image matches to camera motion</h2>
-        <p>I wrote the geometry backend in C++ and Eigen, including the SO(3) and SE(3) operations. I back-project matched pixels into 3D with their depth, then fit the rigid motion between frames with RANSAC and Kabsch. An essential-matrix branch recovers monocular motion up to scale.</p>
-        <p>To connect those pairwise motions into a trajectory, I derived the pose-graph residual and its analytic Jacobians for left-multiplicative updates. The logarithm gives a six-dimensional error per edge. Those Jacobians, edge information matrices, and Huber weights form the Gauss–Newton system.</p>
+        <h2>Training data</h2>
+        <p>I built a Habitat-Sim renderer to generate camera walks across HM3D indoor scans. The planner samples spaced waypoints on the navigable floor and favors routes that cover new floor area per meter walked. That gives me trajectories through a mix of room layouts, including open spaces and tight passages, with views of the same places at different points in the walk.</p>
+        <p>For every frame I save color, metric depth, camera intrinsics, and the ground-truth pose. I use the depth and poses to check whether two keyframes actually see the same surfaces, including whether a surface is occluded in either view. That gives me labeled loop closures between non-adjacent keyframes, alongside pairs with little or no shared geometry. I hold out entire scenes so validation tests whether the model generalizes to new layouts.</p>
+      </section>
+      <section class="case-section">
+        <h2>Classical comparison</h2>
+        <p>I started with the eight-point algorithm. From 2D matches I estimated the epipolar geometry and recovered relative rotation and the direction of translation. The translation had no metric scale, and the fit became unreliable when most matches lay on one plane, as they often do when the camera faces a wall.</p>
+        <p>I switched to RGB-D registration. I back-project matched pixels into 3D using their depth, sample three correspondences at a time with RANSAC, and score each rigid transform by how many other matches it aligns. I then refit the best inliers with Kabsch to recover rotation and translation in meters.</p>
+        <p>I chain the adjacent transforms to initialize the trajectory and add geometrically verified revisits as loop edges. Each edge measures the difference between its estimated relative transform and the one implied by the current poses. I derived the analytic Jacobians for left-multiplicative SE(3) updates and use them to assemble the Gauss–Newton system, with edge information matrices and Huber weights. I derived and implemented the geometry and optimizer by hand in C++ using Eigen for linear algebra.</p>
         <div class="case-equations" aria-label="Pose graph residual and Jacobians">
           <code>r<sub>ij</sub> = Log(Z<sub>ij</sub><sup>−1</sup> T<sub>i</sub><sup>−1</sup> T<sub>j</sub>)</code>
           <code>T<sub>i</sub> ← Exp(δξ<sub>i</sub>) T<sub>i</sub></code>
           <code>J<sub>j</sub> = J<sub>r</sub>(r<sub>ij</sub>)<sup>−1</sup> Ad(T<sub>j</sub><sup>−1</sup>), J<sub>i</sub> = −J<sub>j</sub></code>
         </div>
         <p><var>T</var><sub>i</sub> and <var>T</var><sub>j</sub> are camera-to-world poses. The measured transform <var>Z</var><sub>ij</sub> maps frame <var>j</var> into frame <var>i</var>. The adjoint carries the pose updates into the residual’s coordinate frame.</p>
+        <figure class="case-visual single">
+          <a href="../../assets/hm3d-classical-comparison.png" aria-label="Open full-size HM3D comparison">
+            <img src="../../assets/hm3d-classical-comparison.png" width="1807" height="540" loading="lazy" alt="HM3D camera trajectories and per-edge rotation and translation-direction errors for eight-point, Kabsch, and Kabsch with RANSAC.">
+          </a>
+          <figcaption>Classical solver comparison on one HM3D trajectory. The eight-point path uses ground-truth translation magnitudes. Kabsch with RANSAC and Gauss–Newton reaches 0.03 m aligned trajectory error.</figcaption>
+        </figure>
+        <h3 style="margin-top: 22px">Learning image descriptors with a CNN</h3>
+        <p>I trained a dilated CNN in PyTorch to produce a 128-dimensional descriptor at each feature location. TartanAir depth and ground-truth poses tell me which pixels see the same 3D point. A symmetric contrastive loss pulls those descriptors together, and I use mutual nearest neighbors to match them at inference. Both SIFT and the CNN feed the same geometry backend.</p>
+        <p>Increasing the receptive field from 15 to 79 pixels made the biggest difference in my architecture sweeps. On one held-out TartanAir sequence, 70.74% of CNN matches were within 8 pixels of the reference correspondence, compared with 58.20% for SIFT.</p>
+        <figure class="case-visual single">
+          <a href="../../assets/vision-matching.webp" aria-label="Open full-size image">
+            <img src="../../assets/vision-matching.webp" width="1450" height="1009" loading="lazy" alt="Matched image points from SIFT and the trained CNN on the same indoor image pair.">
+          </a>
+          <figcaption>SIFT and CNN matches for the same image pair. Source images by Wang et al. <a href="https://theairlab.org/tartanair-dataset/#term-of-use">TartanAir</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+        </figure>
       </section>
       <section class="case-section">
-        <h2>Rendering data and training the CNN</h2>
-        <div class="case-columns">
-          <div>
-            <h3>Rendering camera trajectories</h3>
-            <p>I built a Habitat-Sim renderer that plans camera walks through HM3D scenes and saves RGB, metric depth, and ground-truth poses together. From these runs I prepare keyframes and label which views share visible scene geometry for graph training.</p>
-          </div>
-          <div>
-            <h3>Learning which pixels match</h3>
-            <p>I trained a dilated CNN in PyTorch to produce 128-dimensional descriptors. TartanAir depth and poses tell me which pixels see the same 3D point, and a symmetric InfoNCE loss teaches the network to pull those matches together.</p>
-            <p>In my architecture sweeps, widening the receptive field from 15 to 79 pixels made the biggest difference to matching accuracy.</p>
-          </div>
-        </div>
-      </section>
-      <section class="case-section">
-        <h2>Training Transformers on pose graphs</h2>
-        <p>My first Transformer learned to correct noisy pose graphs. I trained it on simulated trajectories with poses, edge measurements, 3D geometry, and visual features as inputs. It predicts corrections in SE(3) across the trajectory.</p>
-        <p>I’m now training a model that learns how to build the graph itself from RGB-D keyframes. It predicts image correspondences and relative poses. A differentiable Gauss–Newton solve lets me supervise those predictions by the trajectory they produce together.</p>
-      </section>
-      <section class="case-section">
-        <h2>What I measured</h2>
-        <dl class="case-benchmarks">
-          <div>
-            <dt>70.74%</dt>
-            <dd>CNN matches within 8 pixels versus 58.20% for SIFT on one held-out TartanAir sequence.</dd>
-          </div>
-          <div>
-            <dt>48% lower</dt>
-            <dd>Mean trajectory error versus robust Gauss–Newton in a separate Transformer experiment on 100 validation graphs with injected faults.</dd>
-          </div>
-        </dl>
-        <div class="case-figures">
-          <figure class="case-visual">
-            <a href="../../assets/vision-matching.webp" aria-label="Open full-size image">
-              <img src="../../assets/vision-matching.webp" width="1450" height="1009" loading="lazy" alt="Matched image points from SIFT and the trained CNN on the same indoor image pair.">
-            </a>
-            <figcaption>SIFT and CNN matches for the same image pair. Source images by Wang et al. <a href="https://theairlab.org/tartanair-dataset/#term-of-use">TartanAir</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
-          </figure>
-          <figure class="case-visual">
-            <a href="../../assets/vision-trajectory.webp" aria-label="Open full-size image">
-              <img src="../../assets/vision-trajectory.webp" width="1200" height="361" loading="lazy" alt="Estimated and reference camera paths with translation and rotation error plots.">
-            </a>
-            <figcaption>Estimated trajectory and errors for the classical geometry baseline. Reference trajectory by Wang et al. <a href="https://theairlab.org/tartanair-dataset/#term-of-use">TartanAir</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
-          </figure>
-        </div>
+        <h2>Transformers for pose graphs</h2>
+        <p>Can scene context help a model spot loop closures that look plausible but would distort the reconstructed room?</p>
+
+        <h3 style="margin-top: 18px">Version 1 · Refine an existing graph</h3>
+        <p>The classical pipeline builds a pose graph, and a transformer corrects it. Keyframe and edge tokens predict a correction to each input pose. I tried training with injected bad closures, rerunning the model on its own corrected trajectory, cross-attention over scene points, and grouping points into shared scene tokens.</p>
+        <p>Its clear win was on damaged graphs. On 100 graphs with injected faults it reached a mean trajectory error of 0.81 m against 1.56 m for robust Gauss–Newton. Three results ended it.</p>
+        <ul>
+          <li><strong>It could not match a solver on clean graphs.</strong> Median error stayed at 0.10 m against Gauss–Newton's 0.05 m through six fine-tuning variants and two runs from scratch. The error left over was in the overall shape of the trajectory: correcting each keyframe separately does not carry a loop closure along the chain the way least squares does.</li>
+          <li><strong>It could not make large corrections.</strong> Where one odometry edge was wrong by 115°, it cut the error from 15.6 m to 3.8 m and stopped, even when given only the correct loop closures.</li>
+          <li><strong>It used the scene, but too coarsely to help.</strong> The scene tokens only worked with descriptors: they linked true revisits about 90 times more often than unrelated keyframes, and error on broken edges fell from 51° to 42°. But a token's position differed by about 0.7 m between partial views of the same place, so the correction it implied was larger than the drift it was meant to fix. Trajectory error did not improve.</li>
+        </ul>
+
+        <h3 style="margin-top: 18px">Version 2 · Build the graph from RGB-D</h3>
+        <p>Here the model builds the graph itself. For every pair of keyframes it matches 3D points between the two views, a weighted Kabsch fit turns the matches into a transform, and a head scores the edge. A differentiable Gauss–Newton solve trains all of it against the final trajectory.</p>
+        <p>Two early predictors were dropped quickly. Predicting an offset per point learned a common shift and no rotation, and predicting one rigid motion per pair gave nearly the same rotation for every pair. Soft correspondences, where attention blends candidate points from the other view, trained and became the model. Four results ended it.</p>
+        <ul>
+          <li><strong>Its own matches were never precise enough.</strong> With 128 points per keyframe, edges reached 1.6° of rotation error against 0.1° for the classical frontend, and trajectory error 0.5 m against 0.02 m. Four times the training data bought under 10%. Picking its best edges with ground truth still left it about 19 times worse.</li>
+          <li><strong>The fix was a classical step, and it exposed the real limit.</strong> Refining every edge with dense point-to-plane ICP took typical edge error to 0.06°, better than the classical frontend, and trajectory error to 0.20 m. But a third of the edges the model trusted were still wrong afterwards. Almost all of those began more than 5° or 20 cm from the truth, outside the range ICP can recover from. The network's matches had become only a starting guess, and the guess failed on loop closures, where it mattered.</li>
+          <li><strong>It could not find revisits, so it had to try every pair.</strong> The learned similarity between keyframes recovered 2% of revisits more than ten keyframes apart, and 18% after adding an image-level DINOv2 feature. Keeping only each keyframe's top 16 candidates raised trajectory error from 0.43 m to 0.72 m. Without pruning, a 128-keyframe graph is 8,128 pairs, which is what capped the points per keyframe; training through the ICP step ran out of memory.</li>
+          <li><strong>It never assembled a world.</strong> Every pair was judged alone, so the model had no way to notice that an edge made the scene inconsistent.</li>
+        </ul>
+        <p>One part worked. Given near-perfect edges, the scoring head and the differentiable solve matched the classical result at 0.02 m. The weighting was sound; the measuring and the retrieval were not.</p>
+
+        <h3 style="margin-top: 18px">Does the data pose the problem?</h3>
+        <p>I then checked whether HM3D contains the case I care about. Of 61,803 proposed loops, a simple classifier on the frontend's own verification statistics and on agreement between neighbouring candidates matched perfect selection (0.128 m against 0.127 m mean error). Only 6 accepted loops were badly wrong, and no group of wrong loops agreed with each other. What remains is over-trusting roughly correct loops, which needs calibration, not scene understanding.</p>
+
+        <h3 style="margin-top: 18px">Next attempt</h3>
+        <p>Each version failed at measuring and succeeded at something else. Version 1 could recognise places but not measure a pose from them. Version 2 could weight edges but not measure them. The classical frontend measures to 0.1°, so the next model leaves measuring to it and does the two jobs that have no formula.</p>
+        <ul>
+          <li><strong>Proposing loops.</strong> Every keyframe's points are pooled into a shared map of the scene, with a record of which keyframes saw which part. Keyframes that saw parts that look alike become loop candidates, and the classical frontend measures each one.</li>
+          <li><strong>Weighting loops.</strong> For each measured loop, the model lays the two local maps together using that loop's transform and checks whether the scene still agrees with itself. That check, with the frontend's own statistics, sets how much Gauss–Newton trusts the edge.</li>
+        </ul>
+        <p>At initialisation this is exactly the classical pipeline, so anything worse than its 0.02 m is a bug, not a research result.</p>
+        <p>The open risk is the data. HM3D houses rarely contain two places that look alike, so a model can succeed there without using the scene at all. I'll test on repeated layouts, where several wrong matches agree with each other and only scene context can tell them apart.</p>
       </section>
     </article>
   </main>
