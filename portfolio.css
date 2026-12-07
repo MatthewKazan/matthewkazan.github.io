@@ -2,15 +2,15 @@
   display: grid;
   gap: 4px;
   padding: 16px clamp(16px, 2.4vw, 26px);
-  background: #211f24;
-  border: 1px solid #5c4b37;
-  border-inline-start: 4px solid #edbc76;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
   border-radius: 9px;
-  color: #d4ccca;
+  color: var(--muted);
 }
 
 .camera-depth-note strong {
-  color: #ffe1ad;
+  color: var(--ink);
   font-size: clamp(1.05rem, 1.7vw, 1.2rem);
 }
 
@@ -24,7 +24,6 @@
 }
 
 .portfolio-story {
-  --story-accent: var(--accent);
   display: grid;
   align-items: center;
   gap: clamp(18px, 4vw, 56px);
@@ -46,13 +45,12 @@
 .story-copy > p:not(.case-kicker) { max-width: 58ch; }
 .story-copy > p + p,
 .background-intro > p + p { margin-top: 10px; }
-.story-copy .case-kicker { color: var(--story-accent); }
 .story-link {
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
   margin-top: 17px;
-  color: var(--story-accent, var(--accent));
+  color: var(--accent);
   font-weight: 670;
   text-decoration: none;
 }
@@ -78,10 +76,9 @@
 }
 
 .project-lead {
-  --story-accent: #d6c1ff;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  background: linear-gradient(132deg, #27233a, #161e30 66%);
-  border: 1px solid #45405a;
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: clamp(20px, 3.5vw, 48px);
 }
@@ -95,7 +92,6 @@
 }
 
 .fencing-story {
-  --story-accent: #f2cca0;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   padding: clamp(24px, 3vw, 38px) clamp(0px, 1.6vw, 22px);
   margin-block: clamp(15px, 2vw, 26px);
@@ -104,11 +100,10 @@
 .fencing-story .story-image {
   aspect-ratio: 16 / 8.8;
   object-fit: contain;
-  background: #f6f7f9;
+  background: var(--media-paper);
 }
 
 .lidar-story {
-  --story-accent: var(--mint);
   grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
   padding: clamp(16px, 1.6vw, 22px);
 }
@@ -133,19 +128,19 @@
 }
 .compact-project h3 { font-size: clamp(1.4rem, 2.3vw, 1.9rem); }
 .compact-project .story-image {
-  background: #f6f7f9;
+  background: var(--media-paper);
   aspect-ratio: 4 / 3;
   object-fit: contain;
 }
 
 .experience-section {
-  background: #151d2b;
+  background: var(--night);
   border-block: 1px solid var(--line);
 }
 .lead-role {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  background: #1c283a;
-  border: 1px solid #384960;
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: clamp(20px, 3.5vw, 46px);
 }
@@ -165,7 +160,7 @@
   align-items: start;
   gap: clamp(14px, 2vw, 24px);
   padding-top: 22px;
-  border-top: 1px solid #3a4960;
+  border-top: 1px solid var(--line);
 }
 .supporting-role h3 { font-size: clamp(1.5rem, 2.6vw, 2.2rem); }
 .supporting-role .story-image {
@@ -214,7 +209,7 @@
 
 .case-kicker {
   color: var(--accent);
-  font: 620 0.875rem/1.45 var(--mono);
+  font: 650 0.8rem/1.45 var(--sans);
 }
 
 .case-page h1 {
@@ -257,6 +252,9 @@
 .case-section h2 { font-size: clamp(1.75rem, 3.25vw, 2.95rem); margin-bottom: 14px; }
 .case-section h3 { font-size: 1.25rem; margin-bottom: 6px; }
 .case-section p { color: var(--muted); max-width: 76ch; }
+.case-section > ul { max-width: 76ch; padding-inline-start: 1.25em; color: var(--muted); }
+.case-section > ul li + li { margin-top: 8px; }
+.case-section > ul strong { color: var(--ink); }
 .case-section p + p { margin-top: 9px; }
 .case-columns, .case-benchmarks, .case-figures {
   display: grid;
@@ -274,7 +272,7 @@
 .case-figures { align-items: start; margin-top: 22px; }
 .case-section .case-visual.single { max-width: 54rem; margin-top: 18px; }
 .case-benchmarks { margin: 17px 0 0; }
-.case-benchmarks > div { border-top: 2px solid #567bab; padding-top: 11px; }
+.case-benchmarks > div { border-top: 2px solid var(--accent); padding-top: 11px; }
 .case-benchmarks dt {
   font-size: clamp(1.85rem, 3vw, 3rem);
   font-weight: 730;
@@ -293,7 +291,7 @@
   background: var(--night);
 }
 
-.case-equations code { font: 1rem/1.6 var(--mono); overflow-wrap: anywhere; color: #d8e6ff; }
+.case-equations code { font: 1rem/1.6 var(--mono); overflow-wrap: anywhere; color: var(--ink); }
 .case-prose { max-width: 59rem; }
 .case-prose .case-section { margin-top: 32px; padding-top: 23px; }
 .case-list { margin: 14px 0 0; padding-inline-start: 1.25em; color: var(--muted); }
